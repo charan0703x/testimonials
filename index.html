@@ -648,14 +648,14 @@
           <footer class="border-t border-[#EAE3F7] bg-white">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
               <div class="flex items-center gap-2"><img src="${LOGO_URI}" class="w-6 h-6 rounded-md object-cover" /><span>© 2026 BizGrowth Labs · Building Brands. Creating Growth.</span></div>
-              <button type="button" id="footer-admin-btn" class="hover:text-brand font-semibold">Agency Admin</button>
+              
             </div>
           </footer>`;
 
         lucide.createIcons();
         root.querySelectorAll('[data-niche]').forEach(b => b.addEventListener('click', () => { state.selectedNiche = b.getAttribute('data-niche'); render(); }));
         root.querySelectorAll('[data-play-reel]').forEach(el => el.addEventListener('click', () => { const r = state.reels.find(x => x.id === el.getAttribute('data-play-reel')); if (r) openReelPlayerModal(r); }));
-        document.getElementById('footer-admin-btn').addEventListener('click', () => goTo('/admin'));
+        
       }
 
       function render() {
