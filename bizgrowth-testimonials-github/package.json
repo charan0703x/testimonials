@@ -1,9 +1,0 @@
-{
-  "name": "bizgrowth-testimonials-showcase",
-  "version": "1.0.0",
-  "private": true,
-  "description": "BizGrowth Labs - Reel Portfolio & Client Testimonials (Vercel Serverless + Supabase)",
-  "engines": {
-    "node": ">=18.0.0"
-  }
-}
