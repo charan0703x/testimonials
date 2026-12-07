@@ -1,4 +1,4 @@
-const { sbFetch, extractShortcode, tryApifyFetch } = require('./_supabase');
+const { sbFetch, extractShortcode, tryApifyFetch, fetchReelsViaApify } = require('./_supabase');
 
 function checkAuth(req) {
   const expected = process.env.ADMIN_PASSCODE || '07052006';
@@ -24,15 +24,15 @@ module.exports = async function handler(req, res) {
         let views = Math.max(0, Math.round(Number(body.views) || 0));
         let thumb = (body.thumbnail || '').trim();
         let title = (body.title || '').trim();
+        let clientName = (body.clientName || '').trim();
 
-        // Auto-fetch thumbnail & real view count via Apify if APIFY_API_TOKEN is set!
-        if (!thumb || views === 0) {
-          const apify = await tryApifyFetch(body.url);
-          if (apify) {
-            if (views === 0 && apify.views > 0) views = apify.views;
-            if (!thumb && apify.thumbnail) thumb = apify.thumbnail;
-            if (!title && apify.caption) title = apify.caption;
-          }
+        // Automatically fetch profile name, title, thumbnail & live views via Apify!
+        const apify = await tryApifyFetch(body.url);
+        if (apify) {
+          if (views === 0 && apify.views > 0) views = apify.views;
+          if (!thumb && apify.thumbnail) thumb = apify.thumbnail;
+          if (!title && apify.title) title = apify.title;
+          if (!clientName && apify.profileName) clientName = apify.profileName;
         }
 
         await sbFetch('showcase_reels', {
@@ -40,16 +40,42 @@ module.exports = async function handler(req, res) {
           body: {
             shortcode: code,
             url: body.url,
-            title: title || ('Reel for ' + (body.clientName || 'Client')),
-            client_name: body.clientName || 'BizGrowth Labs Client',
+            title: title || ('Instagram Reel ' + code),
+            client_name: clientName || 'BizGrowth Labs Client',
             niche: body.niche || 'Local Business',
             views,
             result_badge: (body.resultBadge || '').trim(),
-            services: (body.services || '').trim(),
+            services: (body.services || '').trim() || 'Scripting · Shoot · Editing',
             thumbnail_url: thumb
           }
         });
-        return res.status(201).json({ ok: true });
+        return res.status(201).json({ ok: true, autoFetched: Boolean(apify) });
+      }
+
+      if (action === 'sync_all_reels') {
+        const reels = await sbFetch('showcase_reels?select=*');
+        if (!reels || !reels.length) return res.status(200).json({ ok: true, updated: 0 });
+        const items = await fetchReelsViaApify(reels.map(r => r.url));
+        const byCode = {};
+        for (const it of items) {
+          if (it.shortcode) byCode[it.shortcode.toLowerCase()] = it;
+        }
+        let updated = 0;
+        for (const r of reels) {
+          const m = byCode[(r.shortcode || '').toLowerCase()];
+          if (!m) continue;
+          await sbFetch('showcase_reels?id=eq.' + encodeURIComponent(r.id), {
+            method: 'PATCH',
+            body: {
+              views: m.views > 0 ? m.views : r.views,
+              thumbnail_url: m.thumbnail || r.thumbnail_url,
+              client_name: (r.client_name === 'BizGrowth Labs Client' || !r.client_name) && m.profileName ? m.profileName : r.client_name,
+              title: (r.title.startsWith('Instagram Reel ') || !r.title) && m.title ? m.title : r.title
+            }
+          });
+          updated++;
+        }
+        return res.status(200).json({ ok: true, updated });
       }
 
       if (action === 'update_reel') {

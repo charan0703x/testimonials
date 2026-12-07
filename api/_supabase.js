@@ -16,7 +16,7 @@ async function sbFetch(path, options) {
   const baseHeaders = {
     'apikey': cfg.key,
     'Content-Type': 'application/json',
-    'User-Agent': 'BizGrowthLabs-Showcase/1.0'
+    'User-Agent': 'BizGrowthLabs-Showcase/1.1'
   };
   if (!cfg.key.startsWith('sb_secret_') && !cfg.key.startsWith('sb_publishable_')) {
     baseHeaders['Authorization'] = 'Bearer ' + cfg.key;
@@ -44,28 +44,48 @@ function extractShortcode(urlStr) {
   return m ? m[1] : null;
 }
 
-async function tryApifyFetch(url) {
+function parseApifyItem(item) {
+  if (!item) return null;
+  const views = Math.round(Number(item.videoPlayCount || item.playCount || item.videoViewCount || item.viewCount || item.views || 0) || 0);
+  const fullName = (item.ownerFullName || '').trim();
+  const username = (item.ownerUsername || '').trim();
+  let profileName = fullName || (username ? ('@' + username) : '');
+  if (fullName && username && !fullName.toLowerCase().includes(username.toLowerCase())) {
+    profileName = fullName + ' (@' + username + ')';
+  }
+  const rawCaption = String(item.caption || '').trim();
+  const firstLine = rawCaption.split(/\r?\n/).find(l => l.trim().length > 0) || rawCaption;
+  const title = firstLine.replace(/#\S+/g, '').trim().slice(0, 110) || rawCaption.slice(0, 110);
+
+  return {
+    shortcode: String(item.shortCode || item.code || extractShortcode(item.url || '') || ''),
+    views,
+    thumbnail: item.displayUrl || item.thumbnailUrl || '',
+    title,
+    profileName
+  };
+}
+
+async function fetchReelsViaApify(urls) {
   const token = (process.env.APIFY_API_TOKEN || '').trim();
-  if (!token) return null;
+  if (!token || !urls || !urls.length) return [];
+  const res = await fetch('https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ directUrls: urls, resultsType: 'posts', resultsLimit: urls.length })
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (Array.isArray(data) ? data : []).map(parseApifyItem).filter(Boolean);
+}
+
+async function tryApifyFetch(url) {
   try {
-    const res = await fetch('https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=' + encodeURIComponent(token), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ directUrls: [url], resultsType: 'posts', resultsLimit: 1 })
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const item = Array.isArray(data) ? data[0] : null;
-    if (!item) return null;
-    const views = Number(item.videoPlayCount || item.playCount || item.videoViewCount || item.viewCount || 0) || 0;
-    return {
-      views: Math.round(views),
-      thumbnail: item.displayUrl || item.thumbnailUrl || '',
-      caption: item.caption ? String(item.caption).slice(0, 120) : ''
-    };
+    const items = await fetchReelsViaApify([url]);
+    return items[0] || null;
   } catch (e) {
     return null;
   }
 }
 
-module.exports = { sbFetch, extractShortcode, tryApifyFetch };
+module.exports = { sbFetch, extractShortcode, tryApifyFetch, fetchReelsViaApify };
