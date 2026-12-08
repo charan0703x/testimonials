@@ -124,6 +124,45 @@
     }
     .btn-secondary:hover { background: #F7F4FF; }
     .modal-backdrop { background: rgba(18, 9, 36, 0.72); backdrop-filter: blur(8px); }
+
+    /* 3D Coverflow Reels Carousel */
+    .reels-3d-stage {
+      perspective: 1300px;
+      position: relative;
+    }
+    .reels-3d-track {
+      display: flex;
+      gap: 1.5rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 2.25rem calc(50% - 155px) 2.75rem;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      transform-style: preserve-3d;
+    }
+    .reels-3d-track::-webkit-scrollbar { display: none; }
+    .reel-3d-slide {
+      flex: 0 0 300px;
+      scroll-snap-align: center;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, box-shadow 240ms ease;
+    }
+    @media (min-width: 640px) {
+      .reels-3d-track { padding: 2.5rem calc(50% - 170px) 3rem; }
+      .reel-3d-slide { flex: 0 0 330px; }
+    }
+    .reel-3d-slide.is-center {
+      z-index: 20;
+    }
+    .reel-3d-slide.is-center .showcase-card {
+      border-color: #B695F8;
+      box-shadow: 0 28px 60px -16px rgba(91, 37, 186, 0.36), 0 0 0 1px rgba(255, 214, 41, 0.35);
+    }
+    .reel-3d-slide .showcase-card:hover {
+      transform: none;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -591,26 +630,41 @@
               </div>
 
               ${visibleReels.length === 0 ? '<div class="showcase-card p-12 text-center text-sm text-ink-muted">No showcase Reels published yet. Open <strong>/admin</strong> to add your first Reel!</div>' : `
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  ${visibleReels.map(r => `
-                    <article class="showcase-card overflow-hidden flex flex-col">
-                      <div class="relative aspect-[4/5] bg-[#160C2B] overflow-hidden group cursor-pointer" data-play-reel="${r.id}">
-                        ${r.thumbnail ? `<img src="${escapeHtml(r.thumbnail)}" alt="${escapeHtml(r.clientName)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />` : `<div class="w-full h-full hero-surface flex flex-col items-center justify-center text-white/80"><i data-lucide="film" class="w-10 h-10 mb-2 text-[#FFD629]"></i><span class="text-xs font-bold">Instagram Reel</span></div>`}
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#120924]/85 via-transparent to-transparent"></div>
-                        <div class="absolute inset-0 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-[#FFD629] text-[#1B1526] flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform"><i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i></div></div>
-                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1B1526]/90 text-white">${escapeHtml(r.niche)}</span>
-                        ${r.views > 0 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#FFD629] text-[#1B1526] tabular-nums shadow">${formatCompact(r.views)} Views</span>` : ''}
-                        <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-                          <div class="text-sm font-extrabold text-white drop-shadow truncate">${escapeHtml(r.clientName)}</div>
-                          ${r.resultBadge ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500 text-white shrink-0 shadow">${escapeHtml(r.resultBadge)}</span>` : ''}
-                        </div>
+                <div class="reels-3d-stage">
+                  <button type="button" id="reels-prev-btn" aria-label="Previous Reel" class="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 border border-[#E4DAFA] text-ink hover:bg-brand hover:text-white shadow-xl absolute left-2 top-1/2 -translate-y-1/2 z-30 transition-all">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                  </button>
+                  <button type="button" id="reels-next-btn" aria-label="Next Reel" class="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 border border-[#E4DAFA] text-ink hover:bg-brand hover:text-white shadow-xl absolute right-2 top-1/2 -translate-y-1/2 z-30 transition-all">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                  </button>
+
+                  <div id="reels-3d-track" class="reels-3d-track">
+                    ${visibleReels.map((r, idx) => `
+                      <div class="reel-3d-slide" data-slide-idx="${idx}">
+                        <article class="showcase-card overflow-hidden flex flex-col">
+                          <div class="relative aspect-[4/5] bg-[#160C2B] overflow-hidden group cursor-pointer" data-play-reel="${r.id}">
+                            ${r.thumbnail ? `<img src="${escapeHtml(r.thumbnail)}" alt="${escapeHtml(r.clientName)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />` : `<div class="w-full h-full hero-surface flex flex-col items-center justify-center text-white/80"><i data-lucide="film" class="w-10 h-10 mb-2 text-[#FFD629]"></i><span class="text-xs font-bold">Instagram Reel</span></div>`}
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#120924]/85 via-transparent to-transparent"></div>
+                            <div class="absolute inset-0 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-[#FFD629] text-[#1B1526] flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform"><i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i></div></div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1B1526]/90 text-white">${escapeHtml(r.niche)}</span>
+                            ${r.views > 0 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#FFD629] text-[#1B1526] tabular-nums shadow">${formatCompact(r.views)} Views</span>` : ''}
+                            <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                              <div class="text-sm font-extrabold text-white drop-shadow truncate">${escapeHtml(r.clientName)}</div>
+                              ${r.resultBadge ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500 text-white shrink-0 shadow">${escapeHtml(r.resultBadge)}</span>` : ''}
+                            </div>
+                          </div>
+                          <div class="p-3.5 flex items-center justify-between gap-2 bg-white">
+                            <button type="button" data-play-reel="${r.id}" class="btn-primary text-xs py-2 px-3.5 flex-1"><i data-lucide="play" class="w-3.5 h-3.5"></i><span>Watch Reel</span></button>
+                            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-2 px-3" title="Open on Instagram"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
+                          </div>
+                        </article>
                       </div>
-                      <div class="p-3.5 flex items-center justify-between gap-2 bg-white">
-                        <button type="button" data-play-reel="${r.id}" class="btn-primary text-xs py-2 px-3.5 flex-1"><i data-lucide="play" class="w-3.5 h-3.5"></i><span>Watch Reel</span></button>
-                        <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-2 px-3" title="Open on Instagram"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
-                      </div>
-                    </article>
-                  `).join('')}
+                    `).join('')}
+                  </div>
+
+                  <div id="reels-3d-dots" class="flex items-center justify-center gap-2 mt-1">
+                    ${visibleReels.map((_, idx) => `<button type="button" data-dot-idx="${idx}" aria-label="Go to Reel ${idx + 1}" class="h-2 rounded-full transition-all bg-[#D7C9F6] w-2"></button>`).join('')}
+                  </div>
                 </div>
               `}
             </section>
@@ -655,6 +709,76 @@
         lucide.createIcons();
         root.querySelectorAll('[data-niche]').forEach(b => b.addEventListener('click', () => { state.selectedNiche = b.getAttribute('data-niche'); render(); }));
         root.querySelectorAll('[data-play-reel]').forEach(el => el.addEventListener('click', () => { const r = state.reels.find(x => x.id === el.getAttribute('data-play-reel')); if (r) openReelPlayerModal(r); }));
+
+        // 3D Coverflow scroll physics
+        const track = document.getElementById('reels-3d-track');
+        if (track) {
+          const slides = Array.from(track.querySelectorAll('.reel-3d-slide'));
+          const dots = Array.from(document.querySelectorAll('[data-dot-idx]'));
+
+          function update3DTransforms() {
+            const trackRect = track.getBoundingClientRect();
+            const centerX = trackRect.left + trackRect.width / 2;
+            let closestIdx = 0;
+            let closestDist = Infinity;
+
+            slides.forEach((slide, i) => {
+              const rect = slide.getBoundingClientRect();
+              const slideCenter = rect.left + rect.width / 2;
+              const offset = (slideCenter - centerX) / (rect.width || 320);
+              const clamped = Math.max(-2.2, Math.min(2.2, offset));
+              const absO = Math.abs(clamped);
+
+              const rotateY = -clamped * 26;
+              const scale = Math.max(0.76, 1 - absO * 0.14);
+              const translateZ = -absO * 110;
+              const opacity = Math.max(0.45, 1 - absO * 0.28);
+
+              slide.style.transform = 'perspective(1200px) translateZ(' + translateZ.toFixed(1) + 'px) rotateY(' + rotateY.toFixed(1) + 'deg) scale(' + scale.toFixed(3) + ')';
+              slide.style.opacity = opacity.toFixed(2);
+              slide.classList.toggle('is-center', absO < 0.35);
+
+              if (absO < closestDist) { closestDist = absO; closestIdx = i; }
+            });
+
+            dots.forEach((d, i) => {
+              if (i === closestIdx) {
+                d.classList.remove('w-2', 'bg-[#D7C9F6]');
+                d.classList.add('w-7', 'bg-brand');
+              } else {
+                d.classList.remove('w-7', 'bg-brand');
+                d.classList.add('w-2', 'bg-[#D7C9F6]');
+              }
+            });
+          }
+
+          function scrollToSlide(idx) {
+            const target = slides[Math.max(0, Math.min(slides.length - 1, idx))];
+            if (target) {
+              const left = target.offsetLeft - (track.clientWidth - target.clientWidth) / 2;
+              track.scrollTo({ left, behavior: 'smooth' });
+            }
+          }
+
+          let rafId = null;
+          track.addEventListener('scroll', () => {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(update3DTransforms);
+          }, { passive: true });
+          window.addEventListener('resize', update3DTransforms);
+
+          const prevBtn = document.getElementById('reels-prev-btn');
+          const nextBtn = document.getElementById('reels-next-btn');
+          if (prevBtn) prevBtn.addEventListener('click', () => { track.scrollBy({ left: -350, behavior: 'smooth' }); });
+          if (nextBtn) nextBtn.addEventListener('click', () => { track.scrollBy({ left: 350, behavior: 'smooth' }); });
+          dots.forEach(d => d.addEventListener('click', () => scrollToSlide(Number(d.getAttribute('data-dot-idx')))));
+
+          // Start centered on second reel if 3+ reels so both left & right 3D wings are immediately visible!
+          requestAnimationFrame(() => {
+            if (slides.length >= 3) scrollToSlide(1);
+            update3DTransforms();
+          });
+        }
         
       }
 
